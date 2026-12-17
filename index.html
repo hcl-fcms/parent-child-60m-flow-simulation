@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>親子競技《大兵小將齊合力》60米單向流水式・場地動線互動模擬</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        /* Toggle Switch Styling */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #2563eb;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #2563eb;
+        }
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1200 / 540;
+            min-height: 360px;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 0.75rem;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Main Wrapper -->
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-4">
+
+        <!-- 1. 頂部標題列與即時數據儀表板 -->
+        <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                <!-- Title & Tags -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-orange-500 text-white font-black text-lg shadow-sm">
+                            🏃
+                        </span>
+                        <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                            親子競技《大兵小將齊合力》60米單向流水式・場地動線互動模擬
+                        </h1>
+                    </div>
+                    <!-- Feature Badges -->
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                        <span class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200">8條線道同開</span>
+                        <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">4組親子 / 批次</span>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">前後2站不回頭</span>
+                        <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">共18組（5批）</span>
+                        <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">預計12分鐘完成</span>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">✓ 零走回頭路・零對撞</span>
+                    </div>
+                </div>
+
+                <!-- Live Metrics Dashboard -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">模擬時間</span>
+                        <div class="flex items-baseline gap-1 mt-0.5">
+                            <span id="stat-time" class="text-xl font-black text-slate-900 tabular-nums">00:00</span>
+                            <span class="text-xs font-medium text-slate-400">/ 12:00</span>
+                        </div>
+                    </div>
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">已完賽組數</span>
+                        <div class="flex items-baseline gap-1 mt-0.5">
+                            <span id="stat-finished" class="text-xl font-black text-blue-700 tabular-nums">0</span>
+                            <span class="text-xs font-semibold text-blue-500">/ 18 組</span>
+                        </div>
+                    </div>
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[11px] font-bold text-amber-700 uppercase tracking-wider">目前場上批次</span>
+                        <div id="stat-batches" class="text-base sm:text-lg font-black text-amber-800 mt-0.5 truncate">
+                            待命中
+                        </div>
+                    </div>
+                    <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">動線對撞次數</span>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span id="stat-collisions" class="text-xl font-black text-emerald-700 tabular-nums">0 次</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-200/80 text-emerald-800 font-bold">安全</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 2. 互動控制面板 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+                <!-- Left: Playback & Speed -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="btn-play-pause" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition cursor-pointer">
+                        <span id="icon-play-pause">▶</span>
+                        <span id="text-play-pause">開始模擬</span>
+                    </button>
+                    <button id="btn-reset" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 font-bold text-sm transition cursor-pointer">
+                        <span>↺</span>
+                        <span>重設</span>
+                    </button>
+
+                    <div class="h-6 w-px bg-slate-200 hidden sm:block mx-1"></div>
+
+                    <!-- Speed Selector -->
+                    <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl">
+                        <span class="text-xs font-bold text-slate-500 px-2">速度</span>
+                        <button data-speed="1" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-blue-700 shadow-sm">1x 詳細</button>
+                        <button data-speed="2" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">2x 標準</button>
+                        <button data-speed="4" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">4x 預覽</button>
+                    </div>
+
+                    <div class="h-6 w-px bg-slate-200 hidden sm:block mx-1"></div>
+
+                    <!-- Dispatch Mode -->
+                    <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl">
+                        <button id="mode-auto" class="px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-600 text-white shadow-sm">自動流水式（推薦）</button>
+                        <button id="mode-manual" class="px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">手動發車</button>
+                    </div>
+
+                    <!-- Manual Launch Button -->
+                    <button id="btn-manual-launch" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition cursor-pointer">
+                        <span>🚀</span>
+                        <span>立即發車下一批</span>
+                    </button>
+                </div>
+
+                <!-- Right: Layer Toggles -->
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-buffer" checked class="w-4 h-4 accent-blue-600 rounded cursor-pointer">
+                        <span class="text-xs font-bold text-slate-700">緩衝空線</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-staff" checked class="w-4 h-4 accent-blue-600 rounded cursor-pointer">
+                        <span class="text-xs font-bold text-slate-700">工作人員 (12人)</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-recycle" checked class="w-4 h-4 accent-blue-600 rounded cursor-pointer">
+                        <span class="text-xs font-bold text-slate-700">道具回收動線</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-rhythm" checked class="w-4 h-4 accent-blue-600 rounded cursor-pointer">
+                        <span class="text-xs font-bold text-slate-700">流水節奏提示</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 互動主畫布（場地動線動畫） -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 space-y-3">
+            <!-- Top Station Info Cards (Clickable) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
+                <button onclick="selectDetail('waiting')" class="md:col-span-2 text-left p-2.5 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200 transition cursor-pointer group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-blue-800">① 集合待命區</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-200/70 text-blue-800 font-bold">只進不出</span>
+                    </div>
+                    <p class="text-blue-700/80 mt-0.5 truncate">18組分5批檢錄待命</p>
+                </button>
+
+                <button onclick="selectDetail('station1')" class="md:col-span-4 text-left p-2.5 rounded-xl bg-orange-50 hover:bg-orange-100/80 border border-orange-200 transition cursor-pointer group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-orange-800">② 第一站：大兵鋪路（0~30米）</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-orange-200/70 text-orange-900 font-bold">道具：2塊地墊</span>
+                    </div>
+                    <p class="text-orange-800/80 mt-0.5 truncate">家長鋪路、幼兒踩墊交替前進 → 抵30米即觸發下批</p>
+                </button>
+
+                <button onclick="selectDetail('station2')" class="md:col-span-4 text-left p-2.5 rounded-xl bg-teal-50 hover:bg-teal-100/80 border border-teal-200 transition cursor-pointer group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-teal-800">③ 第二站：小將搬運（30~60米）</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-200/70 text-teal-900 font-bold">道具：小沙包/波</span>
+                    </div>
+                    <p class="text-teal-800/80 mt-0.5 truncate">1站完成直接接力，手牽手拿沙包跨欄衝線</p>
+                </button>
+
+                <button onclick="selectDetail('exit')" class="md:col-span-2 text-left p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 transition cursor-pointer group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-emerald-800">④ 領獎及退場</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900 font-bold">單向出口</span>
+                    </div>
+                    <p class="text-emerald-800/80 mt-0.5 truncate">頒獎拍照 → 往看台不回頭</p>
+                </button>
+            </div>
+
+            <!-- Interactive Canvas Container -->
+            <div class="canvas-container bg-slate-50 rounded-xl border border-slate-200 overflow-hidden shadow-inner">
+                <canvas id="trackCanvas"></canvas>
+            </div>
+
+            <!-- Legend & Hint Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+                <div class="flex flex-wrap items-center gap-3.5">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span>家長（大兵）</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-amber-600 inline-block"></span>幼兒（小將）</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-yellow-300 border border-amber-600 inline-block"></span>地墊（2塊）</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-pink-500 inline-block"></span>小沙包 / 塑膠波</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-indigo-600 text-white text-[9px] inline-flex items-center justify-center font-bold">員</span>工作人員站位（可點擊）</span>
+                </div>
+                <span class="font-medium text-blue-600">💡 提示：點擊畫布上的任何區域、關卡或工作人員圖示，可查看詳細配置</span>
+            </div>
+        </section>
+
+        <!-- 4. 下方資訊與點擊檢視區 -->
+        <section class="space-y-3">
+            <!-- Live Event Log Banner -->
+            <div class="bg-slate-900 text-white rounded-2xl px-4 py-3 shadow-sm flex items-center gap-3">
+                <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-bold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    即時播報
+                </span>
+                <p id="event-banner" class="text-sm font-medium text-slate-100 truncate">
+                    準備就緒！點擊「開始模擬」觀看 60 米單向流水式運作，每批抵達 30 米即自動觸發下一批發車。
+                </p>
+            </div>
+
+            <!-- Interactive Detail Card + Quick Staff Selector -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Detail Card -->
+                <div id="detail-panel" class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <!-- Populated dynamically by JS -->
+                </div>
+
+                <!-- Quick Staff & Zone Index -->
+                <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-black text-slate-800 mb-2.5 flex items-center justify-between">
+                            <span>📋 快速檢視：工作人員與重點</span>
+                            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">共 12 人</span>
+                        </h3>
+                        <div class="space-y-1.5" id="quick-nav-list">
+                            <!-- Buttons generated by JS -->
+                        </div>
+                    </div>
+                    <button onclick="selectDetail('overview')" class="mt-3 w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+                        返回「流水式運作核心優勢與效率估算」
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 親子競技《大兵小將齊合力》60米單向流水式互動模擬核心程式
+         * ============================================================================
+         */
+
+        // --- 1. 詳情資料庫 (點擊畫布或快速選單時顯示) ---
+        const DETAILS_DATA = {
+            overview: {
+                badge: '核心優勢與效率估算',
+                badgeColor: 'bg-blue-100 text-blue-800',
+                title: '單向流水式運作：零走回頭路・12分鐘高效完賽',
+                summary: '透過「單數線道比賽、雙數線道緩衝」及「30米中轉觸發下批發車」機制，大幅壓縮等候時間並徹底杜絕逆向人流對撞。',
+                bullets: [
+                    { label: '批次與效率估算', text: '共 18 組親子 ÷ 4 組/批 = 5 批（第1~4批各4組，第5批2組）。每批間隔約 1.5~2 分鐘發車，全程約 11~12 分鐘即可順利完成。' },
+                    { label: '雙數線道防碰撞', text: '1、3、5、7 號線道進行比賽，2、4、6、8 號線道保留為「緩衝空線」，給予家長鋪墊與幼兒跨欄充裕的橫向安全空間。' },
+                    { label: '道具外側循環回收', text: '工作人員沿第 8 線外側單向回收地墊（30米→0米）與沙包（60米→30米），完全不干擾賽道內進行中的組別。' }
+                ]
+            },
+            waiting: {
+                badge: '左側區域',
+                badgeColor: 'bg-blue-100 text-blue-800',
+                title: '集合待命區（檢錄處）— 人員只進不出',
+                summary: '位於 60 米起點後方寬裕空間，所有參賽親子依批次順序集結，檢錄後由工作人員引導進入單數線道起點。',
+                bullets: [
+                    { label: '分批編組', text: '總計 18 組親子，分為第 1~4 批（每批 4 組，對應 1、3、5、7 線）及第 5 批（2 組，對應 1、3 線）。' },
+                    { label: '單向管控', text: '嚴格執行「只進不出」，完賽家庭由終點右側直接往看台退場，絕不折返檢錄區造成擁擠。' }
+                ]
+            },
+            station1: {
+                badge: '0 ~ 30 米',
+                badgeColor: 'bg-orange-100 text-orange-800',
+                title: '第一站：大兵鋪路（0 ~ 30 米）',
+                summary: '考驗親子默契與協調性！家長擔任「大兵」輪流向前鋪設 2 塊地墊，幼兒擔任「小將」踩在地墊上一步步前進。',
+                bullets: [
+                    { label: '使用道具', text: '每組 2 塊防滑地墊（共需 8~12 塊循環使用）。' },
+                    { label: '流水觸發點', text: '當該批所有組別抵達 30 米中轉線時，起點發令組即可放行下一批出發，實現無縫接軌！' },
+                    { label: '安全要點', text: '雙數線道為緩衝空線，避免相鄰組別鋪墊時互相碰撞。' }
+                ]
+            },
+            station2: {
+                badge: '30 ~ 60 米',
+                badgeColor: 'bg-teal-100 text-teal-800',
+                title: '第二站：小將搬運（30 ~ 60 米）',
+                summary: '抵達 30 米中轉線後直接接力，無需折返！由中轉組派發小沙包或塑膠波，家長與幼兒手牽手跨過迷你跨欄一同衝線。',
+                bullets: [
+                    { label: '使用道具', text: '小沙包 / 塑膠波（每組 1 個）、迷你安全海綿跨欄（每條單數線道 4 個）。' },
+                    { label: '規則重點', text: '強調親子手牽手合作跨欄，不設名次排名，重視安全與歡樂體驗。' }
+                ]
+            },
+            exit: {
+                badge: '右側區域',
+                badgeColor: 'bg-emerald-100 text-emerald-800',
+                title: '終點領獎 & 緩衝退場區（往看台）',
+                summary: '選手衝過 60 米終點線後，順流進入頒獎拍照區領取小禮物／獎牌，隨後沿綠色單向出口返回看台休息區。',
+                bullets: [
+                    { label: '不設名次', text: '人人有獎，領取小禮物與簡短拍照留念後即引導離開，減少終點停留。' },
+                    { label: '零回頭路', text: '嚴禁折返起跑線，確保賽道與退場人流 100% 分離。' }
+                ]
+            },
+            staff1: {
+                badge: '工作人員配置 • 2人',
+                badgeColor: 'bg-indigo-100 text-indigo-800',
+                title: '① 發令 / 檢錄組（2人）',
+                summary: '駐守於起點線（0米）及集合待命區交界，掌控整場賽事的發車節奏。',
+                bullets: [
+                    { label: '核心職責', text: '核對名單、引導每批 4 組親子準確進入單數線道（1、3、5、7 線）。' },
+                    { label: '發令協作', text: '目視確認前一批已通過 30 米中轉線，且回收地墊已就位後，即鳴槍／吹哨發令下一批出發。' }
+                ]
+            },
+            staff2: {
+                badge: '工作人員配置 • 4人',
+                badgeColor: 'bg-indigo-100 text-indigo-800',
+                title: '② 第一站協助 & 回收組（4人）',
+                summary: '駐守於 0~30 米賽道外側（第 8 線下方），是流水式道具循環的關鍵主力。',
+                bullets: [
+                    { label: '安全協助', text: '協助幼兒保持平衡，防止地墊滑動或幼兒跌倒。' },
+                    { label: '地墊單向回收', text: '當該批離開 30 米線後，迅速將遺留的地墊沿第 8 線外側運回 0 米起點供後續批次循環使用。' }
+                ]
+            },
+            staff3: {
+                badge: '工作人員配置 • 2人',
+                badgeColor: 'bg-indigo-100 text-indigo-800',
+                title: '③ 中轉站引導組（2人）',
+                summary: '駐守於 30 米中轉交接線，負責銜接第一站與第二站，並向起點發出放行訊號。',
+                bullets: [
+                    { label: '道具派發', text: '迅速派發小沙包／塑膠波給抵達的親子組別。' },
+                    { label: '節奏指揮', text: '確認交接完成後吹哨示意第二站開始，並揮旗／示意起點發令組「可放行下一批」。' }
+                ]
+            },
+            staff4: {
+                badge: '工作人員配置 • 2人',
+                badgeColor: 'bg-indigo-100 text-indigo-800',
+                title: '④ 第二站安全 & 終點計時組（2人）',
+                summary: '駐守於 30~60 米及終點線，維護跨欄安全並負責第二站道具回收。',
+                bullets: [
+                    { label: '跨欄維護', text: '扶正被碰倒的迷你跨欄，確保後方批次賽道暢通。' },
+                    { label: '終點引導與回收', text: '引導衝線親子進入右側頒獎區，同時收集小沙包沿第 8 線外側運回 30 米中轉站。' }
+                ]
+            },
+            staff5: {
+                badge: '工作人員配置 • 2人',
+                badgeColor: 'bg-indigo-100 text-indigo-800',
+                title: '⑤ 頒獎 & 秩序引導組（2人）',
+                summary: '駐守於右側頒獎拍照區與單向出口，維持終點區域秩序流暢。',
+                bullets: [
+                    { label: '頒獎服務', text: '派發完賽小禮物／獎牌，協助家長快速合影留念。' },
+                    { label: '退場分流', text: '溫馨引導完賽家庭沿綠色單向出口返回看台，避免滯留或誤闖賽道。' }
+                ]
+            }
+        };
+
+        // --- 2. 模擬狀態與常數定義 ---
+        const LOGICAL_W = 1200;
+        const LOGICAL_H = 540;
+
+        // 場地座標系統 (Logical Coordinates)
+        const LAYOUT = {
+            waitX: 16, waitW: 156,
+            trackX: 186, trackW: 810, // 0m = 186, 30m = 591, 60m = 996
+            midX: 591,
+            finishX: 996,
+            exitX: 1010, exitW: 174,
+            trackTop: 44,
+            laneH: 46, // 8 lanes * 46 = 368px (bottom = 412)
+            trackBottom: 412,
+            recycleTop: 422,
+            recycleH: 104
+        };
+
+        const ODD_LANES = [0, 2, 4, 6]; // 對應 1, 3, 5, 7 線道 (0-indexed)
+        const BATCH_CONFIG = [
+            { id: 1, count: 4, color: '#2563eb' }, // 第1批: 4組
+            { id: 2, count: 4, color: '#ea580c' }, // 第2批: 4組
+            { id: 3, count: 4, color: '#0d9488' }, // 第3批: 4組
+            { id: 4, count: 4, color: '#7c3aed' }, // 第4批: 4組
+            { id: 5, count: 2, color: '#db2777' }  // 第5批: 2組 (共18組)
+        ];
+
+        // 5 組工作人員站位 (用於繪製與點擊偵測)
+        const STAFF_POSITIONS = [
+            { id: 'staff1', label: '發令/檢錄', count: 2, x: 186, y: 472, color: '#4f46e5' },
+            { id: 'staff2', label: '1站協助&回收', count: 4, x: 388, y: 472, color: '#ea580c' },
+            { id: 'staff3', label: '中轉引導', count: 2, x: 591, y: 472, color: '#0d9488' },
+            { id: 'staff4', label: '2站安全&計時', count: 2, x: 830, y: 472, color: '#0284c7' },
+            { id: 'staff5', label: '頒獎&引導', count: 2, x: 1096, y: 472, color: '#059669' }
+        ];
+
+        let state = {
+            isRunning: false,
+            speed: 1, // 1x, 2x, 4x
+            autoMode: true,
+            simTime: 0, // 模擬秒數 (目標 0 ~ 720秒 = 12分鐘)
+            nextBatchIndex: 0, // 0 ~ 4
+            finishedCount: 0,
+            selectedId: 'overview',
+            layers: {
+                buffer: true,
+                staff: true,
+                recycle: true,
+                rhythm: true
+            },
+            runners: [],        // 場上親子組別
+            recyclables: [],    // 回收中的道具動畫
+            ripples: [],        // 30米中轉線波紋提示
+            sparkles: [],       // 頒獎慶祝火花
+            batch30mTriggered: {}, // 記錄哪一批已觸發30米事件
+            batch60mTriggered: {}, // 記錄哪一批已觸發60米事件
+            lastTimestamp: 0
+        };
+
+        // --- 3. DOM 元素參照 ---
+        const canvas = document.getElementById('trackCanvas');
+        const ctx = canvas.getContext('2d');
+        const elTime = document.getElementById('stat-time');
+        const elFinished = document.getElementById('stat-finished');
+        const elBatches = document.getElementById('stat-batches');
+        const elBanner = document.getElementById('event-banner');
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlayPause = document.getElementById('icon-play-pause');
+        const textPlayPause = document.getElementById('text-play-pause');
+        const btnManualLaunch = document.getElementById('btn-manual-launch');
+
+        // --- 4. 初始化與重設邏輯 ---
+        function initSimulation() {
+            state.isRunning = false;
+            state.simTime = 0;
+            state.nextBatchIndex = 0;
+            state.finishedCount = 0;
+            state.runners = [];
+            state.recyclables = [];
+            state.ripples = [];
+            state.sparkles = [];
+            state.batch30mTriggered = {};
+            state.batch60mTriggered = {};
+            state.lastTimestamp = 0;
+
+            updatePlayButtonUI();
+            updateDashboard();
+            setBanner('準備就緒！點擊「開始模擬」觀看 60 米單向流水式運作，每批抵達 30 米即自動觸發下一批發車。');
+            draw();
+        }
+
+        function launchNextBatch() {
+            if (state.nextBatchIndex >= BATCH_CONFIG.length) return;
+
+            const batch = BATCH_CONFIG[state.nextBatchIndex];
+            state.nextBatchIndex++;
+
+            for (let i = 0; i < batch.count; i++) {
+                const laneIdx = ODD_LANES[i];
+                // 每組略微不同的速度差異，讓動畫更生動自然
+                const speedVariance = 0.94 + Math.random() * 0.12;
+                state.runners.push({
+                    id: `B${batch.id}-L${laneIdx + 1}`,
+                    batchId: batch.id,
+                    laneIdx: laneIdx,
+                    color: batch.color,
+                    x: LAYOUT.trackX + 8,
+                    y: LAYOUT.trackTop + laneIdx * LAYOUT.laneH + LAYOUT.laneH / 2,
+                    phase: 'station1', // station1 -> station2 -> award -> exit -> done
+                    progress: 0,       // 0 ~ 1 within current phase
+                    speedFactor: speedVariance,
+                    awardTimer: 0,
+                    stepCycle: Math.random() * Math.PI * 2
+                });
+            }
+
+            setBanner(`🚦 第 ${batch.id} 批（${batch.count} 組親子）於 0 米起點出發！進入第一站「大兵鋪路」（單數線道前進）。`);
+            updateDashboard();
+        }
+
+        function spawnRecycleProp(type, laneIdx) {
+            if (!state.layers.recycle) return;
+            if (type === 'mat') {
+                // 地墊從 30m 沿第 8 線外側回收至 0m
+                state.recyclables.push({
+                    type: 'mat',
+                    x: LAYOUT.midX,
+                    y: LAYOUT.recycleTop + 26,
+                    targetX: LAYOUT.trackX + 10,
+                    speed: 220 + Math.random() * 40
+                });
+            } else if (type === 'bag') {
+                // 沙包從 60m 沿第 8 線外側回收至 30m
+                state.recyclables.push({
+                    type: 'bag',
+                    x: LAYOUT.finishX,
+                    y: LAYOUT.recycleTop + 26,
+                    targetX: LAYOUT.midX + 8,
+                    speed: 240 + Math.random() * 40
+                });
+            }
+        }
+
+        function spawnRipple(x, y, text) {
+            state.ripples.push({
+                x, y, text,
+                radius: 10,
+                alpha: 1.0
+            });
+        }
+
+        function spawnSparkles(x, y) {
+            for (let i = 0; i < 8; i++) {
+                const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
+                state.sparkles.push({
+                    x, y,
+                    vx: Math.cos(angle) * (25 + Math.random() * 25),
+                    vy: Math.sin(angle) * (25 + Math.random() * 25),
+                    alpha: 1.0,
+                    color: ['#f59e0b', '#10b981', '#3b82f6', '#ec4899'][i % 4]
+                });
+            }
+        }
+
+        // --- 5. 物理與狀態更新迴圈 ---
+        function update(dt) {
+            if (!state.isRunning) return;
+
+            // 1x 速度下，1 真實秒 = 10 模擬秒 (全程 12 分鐘約 72 秒看完，2x 約 36 秒，4x 約 18 秒)
+            const simDt = dt * 10 * state.speed;
+            state.simTime = Math.min(720, state.simTime + simDt);
+
+            // 若尚未發車第一批，自動發車
+            if (state.nextBatchIndex === 0 && state.autoMode) {
+                launchNextBatch();
+            }
+
+            // 更新所有場上選手
+            for (const r of state.runners) {
+                if (r.phase === 'done') continue;
+
+                r.stepCycle += dt * 7 * state.speed * r.speedFactor;
+
+                if (r.phase === 'station1') {
+                    // 第一站 0~30米：約需 105 模擬秒
+                    const pxPerSimSec = (LAYOUT.midX - LAYOUT.trackX) / 105;
+                    r.x += pxPerSimSec * simDt * r.speedFactor;
+
+                    if (r.x >= LAYOUT.midX) {
+                        r.x = LAYOUT.midX;
+                        r.phase = 'station2';
+                        // 觸發地墊回收
+                        spawnRecycleProp('mat', r.laneIdx);
+
+                        // 檢查此批次是否首次抵達 30 米線
+                        if (!state.batch30mTriggered[r.batchId]) {
+                            state.batch30mTriggered[r.batchId] = true;
+                            spawnRipple(LAYOUT.midX, LAYOUT.trackTop + 184, `第 ${r.batchId} 批抵30米！`);
+
+                            if (state.autoMode && state.nextBatchIndex < BATCH_CONFIG.length) {
+                                launchNextBatch();
+                                setBanner(`⚡ 第 ${r.batchId} 批抵達 30 米中轉線！中轉組派發沙包，同時第 ${state.nextBatchIndex} 批於起點發車！回收組將地墊沿外側運回起點。`);
+                            } else if (!state.autoMode && state.nextBatchIndex < BATCH_CONFIG.length) {
+                                setBanner(`🔔 第 ${r.batchId} 批已抵 30 米中轉線！請點擊「立即發車下一批」放行第 ${state.nextBatchIndex + 1} 批。`);
+                            } else {
+                                setBanner(`🔥 第 ${r.batchId} 批進入第二站「小將搬運」，手牽手跨欄衝向 60 米終點！`);
+                            }
+                        }
+                    }
+                } else if (r.phase === 'station2') {
+                    // 第二站 30~60米：約需 90 模擬秒
+                    const pxPerSimSec = (LAYOUT.finishX - LAYOUT.midX) / 90;
+                    r.x += pxPerSimSec * simDt * r.speedFactor;
+
+                    if (r.x >= LAYOUT.finishX) {
+                        r.x = LAYOUT.finishX;
+                        r.phase = 'award';
+                        r.awardTimer = 0;
+                        state.finishedCount++;
+                        spawnRecycleProp('bag', r.laneIdx);
+                        spawnSparkles(LAYOUT.exitX + 55, r.y);
+
+                        if (!state.batch60mTriggered[r.batchId]) {
+                            state.batch60mTriggered[r.batchId] = true;
+                            setBanner(`🎉 第 ${r.batchId} 批衝過 60 米終點線！前往頒獎區領取小禮物並沿綠色出口單向退場，沙包沿外側回收。`);
+                        }
+                    }
+                } else if (r.phase === 'award') {
+                    // 移入頒獎區短暫停留 (約 25 模擬秒)
+                    const targetX = LAYOUT.exitX + 52;
+                    if (r.x < targetX) {
+                        r.x += 65 * dt * state.speed;
+                    }
+                    r.awardTimer += simDt;
+                    if (r.awardTimer >= 25) {
+                        r.phase = 'exit';
+                    }
+                } else if (r.phase === 'exit') {
+                    // 沿綠色箭頭順流退場往看台
+                    r.x += 80 * dt * state.speed;
+                    if (r.x > LOGICAL_W + 25) {
+                        r.phase = 'done';
+                    }
+                }
+            }
+
+            // 更新道具回收動畫
+            for (let i = state.recyclables.length - 1; i >= 0; i--) {
+                const p = state.recyclables[i];
+                p.x -= p.speed * dt * state.speed;
+                if (p.x <= p.targetX) {
+                    state.recyclables.splice(i, 1);
+                }
+            }
+
+            // 更新波紋動畫
+            for (let i = state.ripples.length - 1; i >= 0; i--) {
+                const rp = state.ripples[i];
+                rp.radius += 75 * dt;
+                rp.alpha -= 0.75 * dt;
+                if (rp.alpha <= 0) state.ripples.splice(i, 1);
+            }
+
+            // 更新慶祝火花
+            for (let i = state.sparkles.length - 1; i >= 0; i--) {
+                const sp = state.sparkles[i];
+                sp.x += sp.vx * dt;
+                sp.y += sp.vy * dt;
+                sp.alpha -= 1.2 * dt;
+                if (sp.alpha <= 0) state.sparkles.splice(i, 1);
+            }
+
+            // 檢查是否全數 18 組皆已退場完成
+            if (state.finishedCount === 18 && state.runners.every(r => r.phase === 'done')) {
+                state.isRunning = false;
+                updatePlayButtonUI();
+                setBanner(`🏆 模擬圓滿完成！共 18 組（5 批）全數順流完賽退場，總耗時 ${formatTime(state.simTime)}，動線對撞次數 0 次！`);
+            }
+
+            updateDashboard();
+        }
+
+        // --- 6. Canvas 繪圖核心 ---
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+            draw();
+        }
+
+        function draw() {
+            const dpr = window.devicePixelRatio || 1;
+            const scaleX = canvas.width / LOGICAL_W;
+            const scaleY = canvas.height / LOGICAL_H;
+
+            ctx.save();
+            ctx.scale(scaleX, scaleY);
+
+            // 背景
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            drawWaitingZone();
+            drawTrackAndLanes();
+            drawExitZone();
+            drawRecycleAndStaffZone();
+            drawRunners();
+            drawRecyclables();
+            drawEffects();
+
+            ctx.restore();
+        }
+
+        function drawRoundedRect(x, y, w, h, r, fill, stroke, lineWidth = 1.5) {
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, r);
+            if (fill) {
+                ctx.fillStyle = fill;
+                ctx.fill();
+            }
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = lineWidth;
+                ctx.stroke();
+            }
+        }
+
+        // 左側：集合待命區
+        function drawWaitingZone() {
+            const { waitX, waitW, trackTop, trackBottom } = LAYOUT;
+            const h = trackBottom - trackTop;
+
+            drawRoundedRect(waitX, trackTop, waitW, h, 12, '#eff6ff', '#93c5fd', 2);
+
+            // 標題
+            ctx.fillStyle = '#1e40af';
+            ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('集合待命區 (檢錄處)', waitX + waitW / 2, trackTop + 24);
+
+            // 只進不出標籤
+            drawRoundedRect(waitX + 24, trackTop + 34, waitW - 48, 22, 11, '#dbeafe', '#60a5fa', 1);
+            ctx.fillStyle = '#1d4ed8';
+            ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+            ctx.fillText('➔ 人員只進不出', waitX + waitW / 2, trackTop + 49);
+
+            // 繪製等待中的 5 個批次
+            let startY = trackTop + 72;
+            BATCH_CONFIG.forEach((batch, idx) => {
+                const isLaunched = idx < state.nextBatchIndex;
+                const boxH = 50;
+                const y = startY + idx * 58;
+
+                drawRoundedRect(
+                    waitX + 10, y, waitW - 20, boxH, 8,
+                    isLaunched ? '#f1f5f9' : '#ffffff',
+                    isLaunched ? '#cbd5e1' : batch.color,
+                    isLaunched ? 1 : 1.5
+                );
+
+                ctx.fillStyle = isLaunched ? '#94a3b8' : '#1e293b';
+                ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(`第 ${batch.id} 批 (${batch.count}組)`, waitX + 18, y + 20);
+
+                ctx.fillStyle = isLaunched ? '#94a3b8' : batch.color;
+                ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(isLaunched ? '已出發' : '待命中', waitX + waitW - 18, y + 20);
+
+                // 繪製小圓點代表親子組
+                if (!isLaunched) {
+                    for (let c = 0; c < batch.count; c++) {
+                        ctx.beginPath();
+                        ctx.arc(waitX + 26 + c * 28, y + 36, 6, 0, Math.PI * 2);
+                        ctx.fillStyle = batch.color;
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(waitX + 35 + c * 28, y + 36, 4, 0, Math.PI * 2);
+                        ctx.fillStyle = '#fbbf24';
+                        ctx.fill();
+                    }
+                }
+            });
+        }
+
+        // 中央：60米標準8線道跑道
+        function drawTrackAndLanes() {
+            const { trackX, trackW, midX, finishX, trackTop, laneH, trackBottom } = LAYOUT;
+            const trackH = trackBottom - trackTop;
+
+            // 操場磚紅色底
+            drawRoundedRect(trackX, trackTop, trackW, trackH, 6, '#c24136', '#991b1b', 2);
+
+            // 繪製 8 條線道
+            for (let i = 0; i < 8; i++) {
+                const y = trackTop + i * laneH;
+                const isBuffer = (i % 2 === 1); // 2, 4, 6, 8 線道為緩衝空線
+
+                // 緩衝空線斜紋視覺區隔
+                if (isBuffer && state.layers.buffer) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(trackX + 2, y + 1, trackW - 4, laneH - 2);
+                    ctx.clip();
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+                    ctx.fillRect(trackX, y, trackW, laneH);
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+                    ctx.lineWidth = 1.5;
+                    for (let sx = trackX - 40; sx < finishX + 40; sx += 18) {
+                        ctx.beginPath();
+                        ctx.moveTo(sx, y + laneH);
+                        ctx.lineTo(sx + 24, y);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+
+                    // 緩衝空線文字標示
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+                    ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('緩衝空線（防碰撞）', (trackX + midX) / 2, y + laneH / 2 + 4);
+                    ctx.fillText('緩衝空線（防碰撞）', (midX + finishX) / 2, y + laneH / 2 + 4);
+                }
+
+                // 白色分隔線
+                if (i > 0) {
+                    ctx.beginPath();
+                    ctx.moveTo(trackX, y);
+                    ctx.lineTo(finishX, y);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+
+                // 線道編號 (1~8)
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 13px "Inter", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(String(i + 1), trackX + 16, y + laneH / 2 + 5);
+
+                // 第二站 (30~60m) 單數線道繪製 4 個迷你跨欄
+                if (!isBuffer) {
+                    const hurdlePositions = [0.2, 0.42, 0.64, 0.86];
+                    hurdlePositions.forEach(ratio => {
+                        const hx = midX + (finishX - midX) * ratio;
+                        const hy = y + 10;
+                        // 迷你跨欄底座與橫桿
+                        ctx.fillStyle = '#fef08a';
+                        ctx.fillRect(hx - 2, hy, 4, laneH - 20);
+                        ctx.strokeStyle = '#ca8a04';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(hx - 2, hy, 4, laneH - 20);
+                    });
+                }
+            }
+
+            // 三條垂直關鍵線：起點 (0m)、中轉 (30m)、終點 (60m)
+            // 1. 起點線 (0m)
+            ctx.beginPath();
+            ctx.moveTo(trackX, trackTop - 6);
+            ctx.lineTo(trackX, trackBottom + 6);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // 2. 中轉交接線 (30m)
+            ctx.beginPath();
+            ctx.setLineDash([8, 5]);
+            ctx.moveTo(midX, trackTop - 6);
+            ctx.lineTo(midX, trackBottom + 6);
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 3. 終點線 (60m) 黑白格紋
+            const sqSize = 8;
+            for (let sy = trackTop; sy < trackBottom; sy += sqSize) {
+                const idx = Math.floor((sy - trackTop) / sqSize);
+                ctx.fillStyle = idx % 2 === 0 ? '#0f172a' : '#ffffff';
+                ctx.fillRect(finishX - 4, sy, 4, Math.min(sqSize, trackBottom - sy));
+                ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#0f172a';
+                ctx.fillRect(finishX, sy, 4, Math.min(sqSize, trackBottom - sy));
+            }
+
+            // 頂部標籤 (0米、30米、60米)
+            drawBadge(trackX, 22, '起點線 0米', '#0f172a', '#ffffff');
+            drawBadge(midX, 22, '中轉交接線 30米', '#d97706', '#ffffff');
+            drawBadge(finishX, 22, '終點線 60米', '#0f172a', '#ffffff');
+
+            // 流水節奏提示標籤
+            if (state.layers.rhythm) {
+                drawRoundedRect(midX - 78, trackTop + 8, 156, 22, 11, 'rgba(254, 240, 138, 0.95)', '#ca8a04', 1.5);
+                ctx.fillStyle = '#854d0e';
+                ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('1站完成 → 直接接力', midX, trackTop + 23);
+            }
+        }
+
+        function drawBadge(cx, cy, text, bg, fg) {
+            ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+            const w = ctx.measureText(text).width + 20;
+            drawRoundedRect(cx - w / 2, cy - 13, w, 24, 12, bg, null);
+            ctx.fillStyle = fg;
+            ctx.textAlign = 'center';
+            ctx.fillText(text, cx, cy + 4);
+        }
+
+        // 右側：終點領獎 & 緩衝退場區
+        function drawExitZone() {
+            const { exitX, exitW, trackTop, trackBottom } = LAYOUT;
+            const h = trackBottom - trackTop;
+
+            drawRoundedRect(exitX, trackTop, exitW, h, 12, '#ecfdf5', '#6ee7b7', 2);
+
+            // 頒獎拍照區 (上半/左半)
+            drawRoundedRect(exitX + 10, trackTop + 12, exitW - 20, 165, 10, '#ffffff', '#a7f3d0', 1.5);
+            ctx.fillStyle = '#065f46';
+            ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏅 頒獎拍照區', exitX + exitW / 2, trackTop + 36);
+            ctx.fillStyle = '#047857';
+            ctx.font = '11px "Noto Sans TC", sans-serif';
+            ctx.fillText('領取小禮物 / 獎牌', exitX + exitW / 2, trackTop + 56);
+            ctx.fillText('不設名次・人人有獎', exitX + exitW / 2, trackTop + 74);
+
+            // 綠色單向箭頭
+            ctx.fillStyle = '#10b981';
+            ctx.font = 'bold 24px sans-serif';
+            ctx.fillText('⬇', exitX + exitW / 2, trackTop + 198);
+
+            // 單向出口 (下半)
+            drawRoundedRect(exitX + 10, trackTop + 210, exitW - 20, 145, 10, '#d1fae5', '#34d399', 1.5);
+            ctx.fillStyle = '#065f46';
+            ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+            ctx.fillText('🚪 單向出口 ➔', exitX + exitW / 2, trackTop + 240);
+            ctx.fillStyle = '#047857';
+            ctx.font = '11px "Noto Sans TC", sans-serif';
+            ctx.fillText('往看台 / 休息區', exitX + exitW / 2, trackTop + 264);
+            ctx.fillText('順流退場・絕不回頭', exitX + exitW / 2, trackTop + 284);
+
+            // 禁止折返小標示
+            drawRoundedRect(exitX + 20, trackTop + 306, exitW - 40, 32, 8, '#fef2f2', '#fca5a5', 1);
+            ctx.fillStyle = '#b91c1c';
+            ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+            ctx.fillText('🚫 嚴禁折返起跑線', exitX + exitW / 2, trackTop + 326);
+        }
+
+        // 跑道下方：道具單向回收動線 & 工作人員 (12人)
+        function drawRecycleAndStaffZone() {
+            const { trackX, midX, finishX, recycleTop, recycleH } = LAYOUT;
+
+            // 外側背景區
+            drawRoundedRect(16, recycleTop, LOGICAL_W - 32, recycleH, 12, '#f1f5f9', '#cbd5e1', 1.5);
+
+            // 道具單向回收虛線箭頭
+            if (state.layers.recycle) {
+                const arrowY = recycleTop + 26;
+
+                // 1. 地墊回收 (30m -> 0m)
+                ctx.beginPath();
+                ctx.setLineDash([6, 4]);
+                ctx.moveTo(midX - 10, arrowY);
+                ctx.lineTo(trackX + 14, arrowY);
+                ctx.strokeStyle = '#ea580c';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                ctx.setLineDash([]);
+                // 箭頭尖端
+                ctx.fillStyle = '#ea580c';
+                ctx.beginPath();
+                ctx.moveTo(trackX + 8, arrowY);
+                ctx.lineTo(trackX + 18, arrowY - 5);
+                ctx.lineTo(trackX + 18, arrowY + 5);
+                ctx.fill();
+
+                ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('◀ 道具單向回收：地墊運回起點 (30米 → 0米)', (trackX + midX) / 2, arrowY - 8);
+
+                // 2. 沙包回收 (60m -> 30m)
+                ctx.beginPath();
+                ctx.setLineDash([6, 4]);
+                ctx.moveTo(finishX - 10, arrowY);
+                ctx.lineTo(midX + 14, arrowY);
+                ctx.strokeStyle = '#0d9488';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#0d9488';
+                ctx.beginPath();
+                ctx.moveTo(midX + 8, arrowY);
+                ctx.lineTo(midX + 18, arrowY - 5);
+                ctx.lineTo(midX + 18, arrowY + 5);
+                ctx.fill();
+
+                ctx.fillText('◀ 道具單向回收：沙包運回中轉站 (60米 → 30米)', (midX + finishX) / 2, arrowY - 8);
+            }
+
+            // 工作人員配置 (12人)
+            if (state.layers.staff) {
+                STAFF_POSITIONS.forEach(st => {
+                    const isSelected = state.selectedId === st.id;
+                    const boxW = 148;
+                    const boxH = 42;
+
+                    drawRoundedRect(
+                        st.x - boxW / 2, st.y - 12, boxW, boxH, 10,
+                        isSelected ? st.color : '#ffffff',
+                        st.color,
+                        isSelected ? 2.5 : 1.5
+                    );
+
+                    // 圓形徽章
+                    ctx.beginPath();
+                    ctx.arc(st.x - boxW / 2 + 20, st.y + 9, 12, 0, Math.PI * 2);
+                    ctx.fillStyle = isSelected ? '#ffffff' : st.color;
+                    ctx.fill();
+
+                    ctx.fillStyle = isSelected ? st.color : '#ffffff';
+                    ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${st.count}人`, st.x - boxW / 2 + 20, st.y + 13);
+
+                    // 職稱
+                    ctx.fillStyle = isSelected ? '#ffffff' : '#1e293b';
+                    ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(st.label, st.x - boxW / 2 + 38, st.y + 13);
+                });
+            }
+        }
+
+        // 繪製場上奔跑中的親子組別與道具動畫
+        function drawRunners() {
+            for (const r of state.runners) {
+                if (r.phase === 'done') continue;
+
+                const bob = Math.sin(r.stepCycle) * 2.5;
+
+                if (r.phase === 'station1') {
+                    // --- 第一站：大兵鋪路 (兩塊地墊交替往前鋪設) ---
+                    const matShift = (Math.sin(r.stepCycle) > 0) ? 14 : -4;
+                    // 後方地墊
+                    drawRoundedRect(r.x - 14, r.y - 8, 14, 16, 3, '#fde047', '#ca8a04', 1.2);
+                    // 前方鋪設中的地墊
+                    drawRoundedRect(r.x + 2 + Math.max(0, matShift * 0.4), r.y - 8, 14, 16, 3, '#93c5fd', '#2563eb', 1.2);
+
+                    // 幼兒 (小將) 踩在地墊上
+                    ctx.beginPath();
+                    ctx.arc(r.x - 6, r.y + bob * 0.6, 6.5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.fill();
+                    ctx.strokeStyle = '#92400e';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    // 家長 (大兵) 在旁鋪路
+                    ctx.beginPath();
+                    ctx.arc(r.x + 7, r.y - 4 - bob * 0.5, 8.5, 0, Math.PI * 2);
+                    ctx.fillStyle = r.color;
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+
+                } else if (r.phase === 'station2') {
+                    // --- 第二站：小將搬運 (手牽手拿沙包跨欄) ---
+                    const jumpArc = Math.abs(Math.sin(r.stepCycle * 1.1)) * 6;
+
+                    // 手牽手連線
+                    ctx.beginPath();
+                    ctx.moveTo(r.x - 6, r.y - 5 - jumpArc);
+                    ctx.lineTo(r.x + 6, r.y + 5 - jumpArc);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+
+                    // 家長
+                    ctx.beginPath();
+                    ctx.arc(r.x - 6, r.y - 6 - jumpArc, 8.5, 0, Math.PI * 2);
+                    ctx.fillStyle = r.color;
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+
+                    // 幼兒
+                    ctx.beginPath();
+                    ctx.arc(r.x + 6, r.y + 5 - jumpArc, 6.5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.fill();
+                    ctx.strokeStyle = '#92400e';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    // 小沙包 / 塑膠波
+                    drawRoundedRect(r.x + 11, r.y + 1 - jumpArc, 7, 7, 2, '#ec4899', '#ffffff', 1);
+
+                } else {
+                    // --- 頒獎與退場 ---
+                    ctx.beginPath();
+                    ctx.arc(r.x - 5, r.y - 4, 8, 0, Math.PI * 2);
+                    ctx.fillStyle = r.color;
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(r.x + 6, r.y + 4, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.fill();
+
+                    if (r.phase === 'award') {
+                        ctx.font = '12px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('🎁', r.x + 14, r.y - 6);
+                    }
+                }
+
+                // 批次小標籤
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 9px "Inter", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`B${r.batchId}`, r.x - 6, r.y - 2);
+            }
+        }
+
+        // 繪製移動中的回收道具
+        function drawRecyclables() {
+            if (!state.layers.recycle) return;
+            for (const p of state.recyclables) {
+                if (p.type === 'mat') {
+                    drawRoundedRect(p.x - 8, p.y - 6, 16, 12, 3, '#fde047', '#ea580c', 1.5);
+                } else {
+                    drawRoundedRect(p.x - 5, p.y - 5, 10, 10, 3, '#ec4899', '#ffffff', 1.2);
+                }
+            }
+        }
+
+        // 繪製波紋與火花特效
+        function drawEffects() {
+            // 30米中轉波紋
+            if (state.layers.rhythm) {
+                for (const rp of state.ripples) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(250, 204, 21, ${rp.alpha})`;
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+
+                    if (rp.alpha > 0.3) {
+                        ctx.fillStyle = `rgba(15, 23, 42, ${rp.alpha})`;
+                        ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(`⚡ ${rp.text}`, rp.x, rp.y - rp.radius - 6);
+                    }
+                    ctx.restore();
+                }
+            }
+
+            // 頒獎火花
+            for (const sp of state.sparkles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, sp.alpha);
+                ctx.fillStyle = sp.color;
+                ctx.beginPath();
+                ctx.arc(sp.x, sp.y, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // --- 7. 互動點擊偵測 (Canvas Hit Testing) ---
+        function getLogicalCoords(evt) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+            return {
+                x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
+                y: ((clientY - rect.top) / rect.height) * LOGICAL_H
+            };
+        }
+
+        function hitTest(x, y) {
+            // 1. 檢查工作人員站位
+            if (state.layers.staff) {
+                for (const st of STAFF_POSITIONS) {
+                    if (x >= st.x - 74 && x <= st.x + 74 && y >= st.y - 12 && y <= st.y + 30) {
+                        return st.id;
+                    }
+                }
+            }
+            // 2. 檢查四大區域
+            if (y >= LAYOUT.trackTop && y <= LAYOUT.trackBottom) {
+                if (x >= LAYOUT.waitX && x <= LAYOUT.waitX + LAYOUT.waitW) return 'waiting';
+                if (x >= LAYOUT.trackX && x < LAYOUT.midX) return 'station1';
+                if (x >= LAYOUT.midX && x <= LAYOUT.finishX) return 'station2';
+                if (x >= LAYOUT.exitX && x <= LAYOUT.exitX + LAYOUT.exitW) return 'exit';
+            }
+            return null;
+        }
+
+        canvas.addEventListener('click', (e) => {
+            const { x, y } = getLogicalCoords(e);
+            const hit = hitTest(x, y);
+            if (hit) selectDetail(hit);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const { x, y } = getLogicalCoords(e);
+            canvas.style.cursor = hitTest(x, y) ? 'pointer' : 'default';
+        });
+
+        // --- 8. UI 更新輔助函式 ---
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function setBanner(msg) {
+            elBanner.textContent = msg;
+        }
+
+        function updateDashboard() {
+            elTime.textContent = formatTime(state.simTime);
+            elFinished.textContent = String(state.finishedCount);
+
+            // 計算目前場上進行中的批次
+            const activeSet = new Set();
+            for (const r of state.runners) {
+                if (r.phase === 'station1' || r.phase === 'station2') {
+                    activeSet.add(r.batchId);
+                }
+            }
+            if (activeSet.size > 0) {
+                const list = Array.from(activeSet).sort((a, b) => a - b).map(b => `第${b}批`).join('、');
+                elBatches.textContent = list;
+            } else if (state.finishedCount === 18) {
+                elBatches.textContent = '全數完賽';
+            } else {
+                elBatches.textContent = '待命中';
+            }
+
+            // 手動發車按鈕狀態
+            if (!state.autoMode) {
+                btnManualLaunch.disabled = state.nextBatchIndex >= BATCH_CONFIG.length;
+                btnManualLaunch.classList.toggle('opacity-50', btnManualLaunch.disabled);
+                btnManualLaunch.classList.toggle('cursor-not-allowed', btnManualLaunch.disabled);
+            }
+        }
+
+        function updatePlayButtonUI() {
+            if (state.isRunning) {
+                iconPlayPause.textContent = '⏸';
+                textPlayPause.textContent = '暫停模擬';
+                btnPlayPause.classList.replace('bg-blue-600', 'bg-amber-600');
+                btnPlayPause.classList.replace('hover:bg-blue-700', 'hover:bg-amber-700');
+            } else {
+                iconPlayPause.textContent = '▶';
+                textPlayPause.textContent = state.simTime > 0 && state.finishedCount < 18 ? '繼續模擬' : '開始模擬';
+                btnPlayPause.classList.replace('bg-amber-600', 'bg-blue-600');
+                btnPlayPause.classList.replace('hover:bg-amber-700', 'hover:bg-blue-700');
+            }
+        }
+
+        function selectDetail(id) {
+            state.selectedId = id;
+            const data = DETAILS_DATA[id] || DETAILS_DATA.overview;
+            const panel = document.getElementById('detail-panel');
+
+            panel.innerHTML = `
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${data.badgeColor}">${data.badge}</span>
+                    <h2 class="text-lg font-black text-slate-900">${data.title}</h2>
+                </div>
+                <p class="text-sm text-slate-600 leading-relaxed mb-4">${data.summary}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${data.bullets.map(b => `
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                            <div class="text-xs font-black text-slate-800 mb-1">✦ ${b.label}</div>
+                            <p class="text-xs text-slate-600 leading-relaxed">${b.text}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            renderQuickNav();
+            draw();
+        }
+
+        function renderQuickNav() {
+            const container = document.getElementById('quick-nav-list');
+            container.innerHTML = STAFF_POSITIONS.map(st => {
+                const active = state.selectedId === st.id;
+                return `
+                    <button onclick="selectDetail('${st.id}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/70'}">
+                        <span>${st.label}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] ${active ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-700'}">${st.count}人</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // --- 9. 控制項事件綁定 ---
+        btnPlayPause.addEventListener('click', () => {
+            if (state.finishedCount === 18) {
+                initSimulation();
+            }
+            state.isRunning = !state.isRunning;
+            state.lastTimestamp = performance.now();
+            updatePlayButtonUI();
+        });
+
+        document.getElementById('btn-reset').addEventListener('click', initSimulation);
+
+        document.querySelectorAll('.speed-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.speed = Number(btn.dataset.speed);
+                document.querySelectorAll('.speed-btn').forEach(b => {
+                    b.classList.remove('bg-white', 'text-blue-700', 'shadow-sm');
+                    b.classList.add('text-slate-600');
+                });
+                btn.classList.add('bg-white', 'text-blue-700', 'shadow-sm');
+                btn.classList.remove('text-slate-600');
+            });
+        });
+
+        const btnModeAuto = document.getElementById('mode-auto');
+        const btnModeManual = document.getElementById('mode-manual');
+
+        btnModeAuto.addEventListener('click', () => {
+            state.autoMode = true;
+            btnModeAuto.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-600 text-white shadow-sm';
+            btnModeManual.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+            btnManualLaunch.classList.add('hidden');
+        });
+
+        btnModeManual.addEventListener('click', () => {
+            state.autoMode = false;
+            btnModeManual.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-orange-500 text-white shadow-sm';
+            btnModeAuto.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+            btnManualLaunch.classList.remove('hidden');
+            updateDashboard();
+        });
+
+        btnManualLaunch.addEventListener('click', () => {
+            if (!state.isRunning) {
+                state.isRunning = true;
+                state.lastTimestamp = performance.now();
+                updatePlayButtonUI();
+            }
+            launchNextBatch();
+        });
+
+        // 圖層開關
+        document.getElementById('toggle-buffer').addEventListener('change', (e) => { state.layers.buffer = e.target.checked; draw(); });
+        document.getElementById('toggle-staff').addEventListener('change', (e) => { state.layers.staff = e.target.checked; draw(); });
+        document.getElementById('toggle-recycle').addEventListener('change', (e) => { state.layers.recycle = e.target.checked; draw(); });
+        document.getElementById('toggle-rhythm').addEventListener('change', (e) => { state.layers.rhythm = e.target.checked; draw(); });
+
+        // --- 10. 主動畫迴圈 (requestAnimationFrame) ---
+        function animate(timestamp) {
+            if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+            state.lastTimestamp = timestamp;
+
+            if (state.isRunning) {
+                update(dt);
+                draw();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function () {
+            selectDetail('overview');
+            resizeCanvas();
+            initSimulation();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
